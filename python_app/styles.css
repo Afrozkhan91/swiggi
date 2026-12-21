@@ -1,0 +1,287 @@
+:root {
+  --orange: #fc8019;
+  --dark: #282c3f;
+  --muted: #686b78;
+  --line: #e9e9eb;
+  --green: #48a13a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--dark);
+  background: #f5f5f5;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.app-shell {
+  max-width: 520px;
+  min-height: 100vh;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 0 24px rgba(40, 44, 63, 0.08);
+  position: relative;
+  padding-bottom: 64px;
+}
+
+.content {
+  min-height: calc(100vh - 64px);
+  overflow-y: auto;
+}
+
+.topbar {
+  height: 58px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar strong {
+  font-size: 20px;
+}
+
+.topbar .offer {
+  margin-left: auto;
+  color: var(--orange);
+  font-weight: 700;
+}
+
+.section {
+  padding: 18px 16px;
+  border-bottom: 8px solid #f2f2f2;
+}
+
+.section-title {
+  margin: 0 0 14px;
+  font-size: 20px;
+}
+
+.quick-grid,
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px 8px;
+}
+
+.quick-card,
+.category-card {
+  border: 0;
+  background: none;
+  color: var(--dark);
+  padding: 0;
+  text-align: center;
+  cursor: pointer;
+}
+
+.quick-card img,
+.category-card img {
+  width: 62px;
+  height: 62px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #f2f2f2;
+}
+
+.quick-card span,
+.category-card span {
+  display: block;
+  margin-top: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.banner {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.restaurant-list {
+  display: grid;
+  gap: 14px;
+}
+
+.restaurant-card {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  border: 0;
+  background: #fff;
+  color: var(--dark);
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+
+.restaurant-card img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.restaurant-card h3 {
+  margin: 4px 0 6px;
+  font-size: 16px;
+}
+
+.restaurant-card p {
+  margin: 3px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.rating {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.bottom-nav {
+  position: fixed;
+  z-index: 10;
+  left: 50%;
+  bottom: 0;
+  width: min(520px, 100%);
+  height: 64px;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #fff;
+  border-top: 1px solid var(--line);
+}
+
+.nav-item {
+  border: 0;
+  background: #fff;
+  color: #93959f;
+  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nav-item.active {
+  color: var(--orange);
+}
+
+.nav-icon {
+  display: block;
+  font-size: 21px;
+  line-height: 20px;
+  margin-bottom: 3px;
+}
+
+.search-wrap {
+  padding: 16px;
+}
+
+.search-wrap input {
+  width: 100%;
+  height: 48px;
+  border: 1px solid #d4d5d9;
+  border-radius: 3px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+.search-tabs {
+  display: flex;
+  gap: 24px;
+  height: 48px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+
+.search-tabs button {
+  height: 48px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: #fff;
+  font-weight: 700;
+  color: #93959f;
+}
+
+.search-tabs button.active {
+  color: var(--dark);
+  border-bottom-color: var(--orange);
+}
+
+.empty-cart,
+.account-header {
+  padding: 24px 16px;
+}
+
+.empty-cart {
+  text-align: center;
+  padding-top: 80px;
+}
+
+.empty-cart img {
+  width: 180px;
+  margin-bottom: 18px;
+}
+
+.primary-button {
+  border: 0;
+  background: var(--orange);
+  color: #fff;
+  height: 44px;
+  padding: 0 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+
+.account-header h2 {
+  margin: 0 0 5px;
+}
+
+.account-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.account-menu li {
+  padding: 18px 16px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+}
+
+.account-menu small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+  font-weight: 400;
+}
+
+@media (min-width: 800px) {
+  body {
+    background: #ececec;
+  }
+
+  .app-shell {
+    max-width: 760px;
+  }
+
+  .bottom-nav {
+    width: 760px;
+  }
+
+  .quick-grid,
+  .category-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
