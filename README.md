@@ -1,41 +1,37 @@
-# Swiggy UI
+# Swiggi food delivery UI
 
-A simple food delivery app interface built with HTML, CSS and JavaScript. Python runs a small local web server, so no third-party packages are required.
-
-## Features
-
-- Home page with categories and restaurant cards
-- Search with live filtering
-- Cart page
-- Account page
-- Restaurant details
-- Mobile and desktop layouts
-
-## Requirements
-
-- Python 3.10 or newer
-- A modern web browser
+A responsive React food-delivery interface served by a small Python web server. It includes restaurant discovery, search and filters, restaurant details, and a working demo cart.
 
 ## Run
 
-From the project folder, run:
+You need Python 3.10 or newer and a modern browser. No npm installation or Python packages are required.
+
+From the `SwiggyUI` folder, run:
 
 ```powershell
 cd python_app
 python app.py
 ```
 
-Open `http://127.0.0.1:5000` in a browser.
+Open <http://127.0.0.1:5000>. React 18 is loaded from unpkg, so the browser needs an internet connection the first time it loads the page. Press `Ctrl+C` in the terminal to stop the server.
 
-Press `Ctrl+C` in the terminal to stop the server.
+## Features
+
+- Responsive restaurant home page with food categories and offers
+- Live restaurant and cuisine search
+- Top-rated, fast-delivery, offers, and vegetarian filters
+- Restaurant detail dialog and add-to-cart controls
+- Cart quantity controls and order total
+- Mobile bottom navigation and desktop navigation
+- Python JSON endpoint at `/api/restaurants`
 
 ## Project files
 
 ```text
 python_app/
-  app.py      Python local web server
-  index.html  Page structure
-  styles.css  Page styles
-  app.js      Navigation and interactions
-  assets/     Images and icons
+  app.py      Python web server and restaurant API
+  index.html  React entry point
+  styles.css  Responsive app styles
+  app.js      React views and interactions
+  assets/     Food images and icons
 ```

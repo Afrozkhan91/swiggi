@@ -1,139 +1,565 @@
-const restaurants = [
-  { name: "The Good Bowl", rating: "4.4", time: "25-30 mins", area: "Healthy bowls", image: "assets/images/food1.jpg" },
-  { name: "Burger House", rating: "4.2", time: "20-25 mins", area: "Burgers, Fast Food", image: "assets/images/food2.jpg" },
-  { name: "South Kitchen", rating: "4.5", time: "30-35 mins", area: "South Indian", image: "assets/images/food3.jpg" },
-  { name: "Pizza Street", rating: "4.1", time: "25-30 mins", area: "Pizza, Italian", image: "assets/images/food4.jpg" },
-  { name: "The Dessert Cafe", rating: "4.6", time: "15-20 mins", area: "Desserts, Bakery", image: "assets/images/food5.jpg" }
+const h = React.createElement;
+const { useEffect, useMemo, useState } = React;
+
+const categories = [
+  { name: "All", icon: "✦" },
+  { name: "Biryani", icon: "🍛" },
+  { name: "Pizza", icon: "🍕" },
+  { name: "Burgers", icon: "🍔" },
+  { name: "South Indian", icon: "🥞" },
+  { name: "Desserts", icon: "🍰" },
+  { name: "Healthy", icon: "🥗" },
 ];
 
-const content = document.querySelector("#content");
+const navigation = [
+  { id: "home", icon: "⌂", label: "Home" },
+  { id: "search", icon: "⌕", label: "Search" },
+  { id: "cart", icon: "▣", label: "Cart" },
+  { id: "account", icon: "○", label: "Account" },
+];
 
-function topbar(title) {
-  return `
-    <header class="topbar">
-      <strong>${title}</strong>
-      <span class="offer">Offers</span>
-    </header>`;
-}
+function App() {
+  const [restaurants, setRestaurants] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [page, setPage] = useState("home");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All");
+  const [filters, setFilters] = useState([]);
+  const [cart, setCart] = useState([]);
+  const [selectedRestaurant, setSelectedRestaurant] = useState(null);
 
-function restaurantCards(items = restaurants) {
-  return `
-    <div class="restaurant-list">
-      ${items.map((restaurant) => `
-        <button class="restaurant-card" type="button" onclick="showRestaurant('${restaurant.name}')">
-          <img src="${restaurant.image}" alt="${restaurant.name}">
-          <div>
-            <h3>${restaurant.name}</h3>
-            <p><span class="rating">★ ${restaurant.rating}</span> · ${restaurant.time}</p>
-            <p>${restaurant.area}</p>
-          </div>
-        </button>
-      `).join("")}
-    </div>`;
-}
+  useEffect(() => {
+    let active = true;
+    fetch("/api/restaurants")
+      .then((response) => {
+        if (!response.ok) throw new Error(`Server returned ${response.status}`);
+        return response.json();
+      })
+      .then((data) => {
+        if (active) setRestaurants(data.restaurants);
+      })
+      .catch((error) => {
+        if (active) setLoadError(error.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-function homePage() {
-  content.innerHTML = `
-    ${topbar("Other")}
-    <section class="section">
-      <h2 class="section-title">What’s on your mind?</h2>
-      <div class="quick-grid">
-        <button class="quick-card" type="button"><img src="assets/images/burger.png" alt=""><span>Best Sellers</span></button>
-        <button class="quick-card" type="button"><img src="assets/images/pizza-delivery-boy.png" alt=""><span>Pizza</span></button>
-        <button class="quick-card" type="button"><img src="assets/images/food1.jpg" alt=""><span>Biryani</span></button>
-        <button class="quick-card" type="button"><img src="assets/images/grocery.png" alt=""><span>Grocery</span></button>
-      </div>
-    </section>
-    <section class="section">
-      <img class="banner" src="assets/images/banner1.jpg" alt="Food delivery offer">
-    </section>
-    <section class="section">
-      <h2 class="section-title">Top picks for you</h2>
-      ${restaurantCards(restaurants.slice(0, 3))}
-    </section>
-    <section class="section">
-      <h2 class="section-title">Popular restaurants</h2>
-      ${restaurantCards()}
-    </section>`;
-}
+  const visibleRestaurants = useMemo(() => {
+    let result = restaurants.filter((restaurant) => {
+      const matchesCategory =
+        category === "All" || restaurant.category === category;
+      const searchText =
+        `${restaurant.name} ${restaurant.cuisines} ${restaurant.category}`.toLowerCase();
+      const matchesQuery = searchText.includes(query.trim().toLowerCase());
+      return matchesCategory && matchesQuery;
+    });
 
-function searchPage() {
-  content.innerHTML = `
-    ${topbar("Search")}
-    <div class="search-wrap">
-      <input id="search-input" type="search" placeholder="Search for restaurants and food" aria-label="Search">
-      <div class="search-tabs">
-        <button class="active" type="button">Restaurant</button>
-        <button type="button">Dishes</button>
-      </div>
-      <div id="search-results">${restaurantCards()}</div>
-    </div>`;
+    if (filters.includes("Veg only")) {
+      result = result.filter((restaurant) => restaurant.is_veg);
+    }
+    if (filters.includes("Offers")) {
+      result = result.filter((restaurant) => restaurant.offer);
+    }
+    if (filters.includes("Fast delivery")) {
+      result = [...result].sort(
+        (first, second) =>
+          Number.parseInt(first.delivery_time, 10) -
+          Number.parseInt(second.delivery_time, 10)
+      );
+    }
+    if (filters.includes("Top rated")) {
+      result = [...result].sort(
+        (first, second) => Number(second.rating) - Number(first.rating)
+      );
+    }
+    return result;
+  }, [restaurants, category, query, filters]);
 
-  const input = document.querySelector("#search-input");
-  input.addEventListener("input", () => {
-    const query = input.value.trim().toLower();
-    const matches = restaurants.filter((restaurant) =>
-      `${restaurant.name} ${restaurant.area}`.toLower().includes(query)
+  const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
+
+  function addToCart(restaurant) {
+    setCart((currentCart) => {
+      const existing = currentCart.find((item) => item.id === restaurant.id);
+      if (existing) {
+        return currentCart.map((item) =>
+          item.id === restaurant.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        );
+      }
+      return [...currentCart, { ...restaurant, quantity: 1 }];
+    });
+  }
+
+  function changeQuantity(id, amount) {
+    setCart((currentCart) =>
+      currentCart
+        .map((item) =>
+          item.id === id ? { ...item, quantity: item.quantity + amount } : item
+        )
+        .filter((item) => item.quantity > 0)
     );
-    document.querySelector("#search-results").innerHTML =
-      matches.length ? restaurantCards(matches) : "<p>No results found.</p>";
-  });
+  }
+
+  function toggleFilter(filter) {
+    setFilters((current) =>
+      current.includes(filter)
+        ? current.filter((item) => item !== filter)
+        : [...current, filter]
+    );
+  }
+
+  function goTo(nextPage) {
+    setPage(nextPage);
+    if (nextPage === "search") {
+      window.setTimeout(() => document.querySelector("#restaurant-search")?.focus(), 0);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function restaurantCard(restaurant) {
+    const cartItem = cart.find((item) => item.id === restaurant.id);
+    return h(
+      "article",
+      {
+        className: "restaurant-card",
+        key: restaurant.id,
+        onClick: () => setSelectedRestaurant(restaurant),
+      },
+      h(
+        "div",
+        { className: "restaurant-photo-wrap" },
+        h("img", {
+          className: "restaurant-photo",
+          src: restaurant.image,
+          alt: restaurant.name,
+          loading: "lazy",
+        }),
+        restaurant.offer &&
+          h("span", { className: "offer-ribbon" }, restaurant.offer)
+      ),
+      h(
+        "div",
+        { className: "restaurant-info" },
+        h(
+          "div",
+          { className: "restaurant-title-row" },
+          h("h3", null, restaurant.name),
+          h("span", { className: "rating" }, "★ ", restaurant.rating)
+        ),
+        h("p", { className: "cuisines" }, restaurant.cuisines),
+        h(
+          "div",
+          { className: "restaurant-meta" },
+          h("span", null, "◷ ", restaurant.delivery_time),
+          h("span", null, "·"),
+          h("span", null, `₹${restaurant.price_for_two} for two`),
+          restaurant.is_veg && h("span", { className: "veg-label" }, "VEG")
+        ),
+        h(
+          "button",
+          {
+            className: `add-button${cartItem ? " has-quantity" : ""}`,
+            type: "button",
+            "aria-label": `Add ${restaurant.name} to cart`,
+            onClick: (event) => {
+              event.stopPropagation();
+              addToCart(restaurant);
+            },
+          },
+          cartItem ? `+ ${cartItem.quantity}` : "+"
+        )
+      )
+    );
+  }
+
+  function restaurantGrid(items) {
+    if (loading) {
+      return h("div", { className: "status-message" }, "Finding great food nearby…");
+    }
+    if (loadError) {
+      return h(
+        "div",
+        { className: "status-message error-message" },
+        `Could not load restaurants: ${loadError}. Check that the Python server is running, then refresh.`
+      );
+    }
+    if (!items.length) {
+      return h(
+        "div",
+        { className: "status-message" },
+        "No restaurants found. Try another search or filter."
+      );
+    }
+    return h("div", { className: "restaurant-grid" }, items.map(restaurantCard));
+  }
+
+  function categoryList() {
+    return h(
+      "div",
+      { className: "category-list" },
+      categories.map((item) =>
+        h(
+          "button",
+          {
+            className: `category-item${category === item.name ? " selected" : ""}`,
+            type: "button",
+            key: item.name,
+            onClick: () => {
+              setCategory(item.name);
+              setPage("home");
+            },
+          },
+          h("span", { className: "category-icon", "aria-hidden": "true" }, item.icon),
+          h("span", null, item.name)
+        )
+      )
+    );
+  }
+
+  function filterList() {
+    return h(
+      "div",
+      { className: "filter-list", "aria-label": "Restaurant filters" },
+      ["Top rated", "Fast delivery", "Offers", "Veg only"].map((filter) =>
+        h(
+          "button",
+          {
+            className: `filter-chip${filters.includes(filter) ? " active" : ""}`,
+            type: "button",
+            key: filter,
+            onClick: () => toggleFilter(filter),
+          },
+          filters.includes(filter) ? "✓ " : "⌄ ",
+          filter
+        )
+      )
+    );
+  }
+
+  function header() {
+    return h(
+      "header",
+      { className: "site-header" },
+      h(
+        "div",
+        { className: "header-inner" },
+        h(
+          "button",
+          {
+            className: "brand",
+            type: "button",
+            onClick: () => goTo("home"),
+            "aria-label": "Swiggi home",
+          },
+          h("span", { className: "brand-mark" }, "S"),
+          h("span", null, "swiggi")
+        ),
+        h(
+          "button",
+          { className: "location-button", type: "button", onClick: () => goTo("account") },
+          h("span", { className: "location-pin" }, "⌖"),
+          h(
+            "span",
+            null,
+            h("strong", null, "Other"),
+            h("small", null, "Bengaluru, Karnataka")
+          ),
+          h("span", { className: "chevron" }, "⌄")
+        ),
+        h(
+          "label",
+          { className: "header-search" },
+          h("span", { "aria-hidden": "true" }, "⌕"),
+          h("input", {
+            id: "restaurant-search",
+            type: "search",
+            value: query,
+            placeholder: "Search for restaurants and food",
+            onFocus: () => setPage("search"),
+            onChange: (event) => {
+              setQuery(event.target.value);
+              setPage("search");
+            },
+          })
+        ),
+        h(
+          "nav",
+          { className: "desktop-nav", "aria-label": "Main navigation" },
+          navigation.map((item) =>
+            h(
+              "button",
+              {
+                className: `desktop-nav-item${page === item.id ? " active" : ""}`,
+                type: "button",
+                key: item.id,
+                onClick: () => goTo(item.id),
+              },
+              h("span", { "aria-hidden": "true" }, item.icon),
+              item.id === "cart" && cartCount > 0
+                ? `${item.label} (${cartCount})`
+                : item.label
+            )
+          )
+        )
+      )
+    );
+  }
+
+  function homePage() {
+    return h(
+      React.Fragment,
+      null,
+      h(
+        "section",
+        { className: "hero" },
+        h(
+          "div",
+          { className: "hero-copy" },
+          h("span", { className: "eyebrow" }, "GOOD FOOD, GOOD MOOD"),
+          h("h1", null, "Hungry? Your ", h("span", null, "favourites"), " are close."),
+          h("p", null, "The best meals in your neighbourhood, delivered fresh to your door."),
+          h(
+            "button",
+            {
+              className: "hero-button",
+              type: "button",
+              onClick: () =>
+                document.querySelector("#restaurants")?.scrollIntoView({ behavior: "smooth" }),
+            },
+            "Explore restaurants",
+            h("span", { "aria-hidden": "true" }, " →")
+          ),
+          h("div", { className: "hero-note" }, "✦  Fresh picks, just for you")
+        ),
+        h(
+          "div",
+          { className: "hero-art", "aria-hidden": "true" },
+          h("div", { className: "hero-orbit orbit-one" }),
+          h("div", { className: "hero-orbit orbit-two" }),
+          h("img", { src: "assets/images/plate-food.jpg", alt: "" }),
+          h("span", { className: "hero-sticker sticker-top" }, "Made with ♥"),
+          h("span", { className: "hero-sticker sticker-bottom" }, "30 min or less")
+        )
+      ),
+      h(
+        "section",
+        { className: "content-section categories-section" },
+        h(
+          "div",
+          { className: "section-heading" },
+          h("div", null, h("span", { className: "eyebrow" }, "A LITTLE BIT OF EVERYTHING"), h("h2", null, "What are you craving?")),
+          h("span", { className: "section-aside" }, "Scroll to explore →")
+        ),
+        categoryList()
+      ),
+      h(
+        "section",
+        { className: "promo-banner" },
+        h(
+          "div",
+          null,
+          h("span", { className: "promo-kicker" }, "A LITTLE TREAT FOR YOU"),
+          h("h2", null, "Good days call for ", h("span", null, "great food.")),
+          h("p", null, "Discover something delicious around the corner."),
+          h("button", { type: "button", onClick: () => toggleFilter("Offers") }, "See today's offers →")
+        ),
+        h("img", { src: "assets/images/banner2.jpg", alt: "A spread of delicious food", loading: "lazy" })
+      ),
+      h(
+        "section",
+        { className: "content-section restaurants-section", id: "restaurants" },
+        h(
+          "div",
+          { className: "section-heading" },
+          h("div", null, h("span", { className: "eyebrow" }, "HANDPICKED FOR YOU"), h("h2", null, "Popular near you")),
+          h("span", { className: "restaurant-count" }, `${visibleRestaurants.length} restaurants`)
+        ),
+        filterList(),
+        restaurantGrid(visibleRestaurants)
+      )
+    );
+  }
+
+  function searchPage() {
+    return h(
+      "section",
+      { className: "content-section inner-page" },
+      h("span", { className: "eyebrow" }, "FIND YOUR NEXT FAVOURITE"),
+      h("h1", { className: "page-title" }, "Search restaurants"),
+      h(
+        "label",
+        { className: "large-search" },
+        h("span", { "aria-hidden": "true" }, "⌕"),
+        h("input", {
+          type: "search",
+          value: query,
+          placeholder: "Try “pizza”, “biryani” or a restaurant name",
+          onChange: (event) => setQuery(event.target.value),
+        })
+      ),
+      categoryList(),
+      filterList(),
+      restaurantGrid(visibleRestaurants)
+    );
+  }
+
+  function cartPage() {
+    const subtotal = cart.reduce(
+      (total, item) => total + item.price_for_two * item.quantity,
+      0
+    );
+    return h(
+      "section",
+      { className: "content-section inner-page" },
+      h("span", { className: "eyebrow" }, "YOUR ORDER"),
+      h("h1", { className: "page-title" }, "Your cart"),
+      cart.length
+        ? h(
+            "div",
+            { className: "cart-layout" },
+            h(
+              "div",
+              { className: "cart-items" },
+              cart.map((item) =>
+                h(
+                  "div",
+                  { className: "cart-row", key: item.id },
+                  h("img", { src: item.image, alt: "", loading: "lazy" }),
+                  h("div", { className: "cart-item-copy" }, h("strong", null, item.name), h("span", null, item.cuisines)),
+                  h(
+                    "div",
+                    { className: "quantity-control" },
+                    h("button", { type: "button", onClick: () => changeQuantity(item.id, -1), "aria-label": "Remove one" }, "−"),
+                    h("span", null, item.quantity),
+                    h("button", { type: "button", onClick: () => changeQuantity(item.id, 1), "aria-label": "Add one" }, "+")
+                  ),
+                  h("strong", { className: "cart-price" }, `₹${item.price_for_two * item.quantity}`)
+                )
+              )
+            ),
+            h(
+              "aside",
+              { className: "bill-card" },
+              h("h2", null, "Bill details"),
+              h("div", { className: "bill-line" }, h("span", null, "Item total"), h("span", null, `₹${subtotal}`)),
+              h("div", { className: "bill-line" }, h("span", null, "Delivery fee"), h("span", null, "₹25")),
+              h("div", { className: "bill-total" }, h("strong", null, "To pay"), h("strong", null, `₹${subtotal + 25}`)),
+              h("button", { className: "checkout-button", type: "button", onClick: () => window.alert("Checkout is a demo feature.") }, "Continue to checkout")
+            )
+          )
+        : h(
+            "div",
+            { className: "empty-state" },
+            h("span", { className: "empty-icon" }, "▣"),
+            h("h2", null, "Your cart is taking a little break"),
+            h("p", null, "Add a restaurant you love and your order will show up here."),
+            h("button", { className: "hero-button", type: "button", onClick: () => goTo("home") }, "Explore restaurants →")
+          )
+    );
+  }
+
+  function accountPage() {
+    return h(
+      "section",
+      { className: "content-section inner-page" },
+      h("span", { className: "eyebrow" }, "YOUR SWIGGI"),
+      h("h1", { className: "page-title" }, "Your account"),
+      h(
+        "div",
+        { className: "account-card" },
+        h("img", { src: "assets/images/user.jpg", alt: "", className: "account-avatar" }),
+        h("div", null, h("h2", null, "Hello there!"), h("p", null, "Manage your profile, addresses and orders.")),
+        h("button", { type: "button", onClick: () => window.alert("Profile settings are a demo feature.") }, "Edit profile")
+      ),
+      h(
+        "div",
+        { className: "account-options" },
+        ["Your orders", "Saved addresses", "Payment methods", "Help & support"].map((label) =>
+          h("button", { type: "button", key: label, onClick: () => window.alert(`${label} is a demo feature.`) }, h("span", null, label), h("span", null, "→"))
+        )
+      )
+    );
+  }
+
+  function restaurantDialog() {
+    if (!selectedRestaurant) return null;
+    const item = cart.find((entry) => entry.id === selectedRestaurant.id);
+    return h(
+      "div",
+      {
+        className: "dialog-backdrop",
+        role: "presentation",
+        onClick: () => setSelectedRestaurant(null),
+      },
+      h(
+        "section",
+        {
+          className: "restaurant-dialog",
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-label": selectedRestaurant.name,
+          onClick: (event) => event.stopPropagation(),
+        },
+        h("button", { className: "dialog-close", type: "button", onClick: () => setSelectedRestaurant(null), "aria-label": "Close details" }, "×"),
+        h("img", { className: "dialog-image", src: selectedRestaurant.image, alt: selectedRestaurant.name }),
+        h("div", { className: "dialog-content" },
+          h("span", { className: "eyebrow" }, "LOCAL FAVOURITE"),
+          h("h2", null, selectedRestaurant.name),
+          h("p", { className: "cuisines" }, selectedRestaurant.cuisines),
+          h("div", { className: "dialog-meta" }, h("span", { className: "rating" }, "★ ", selectedRestaurant.rating), h("span", null, "◷ ", selectedRestaurant.delivery_time), h("span", null, `₹${selectedRestaurant.price_for_two} for two`)),
+          selectedRestaurant.offer && h("p", { className: "dialog-offer" }, "✦ ", selectedRestaurant.offer),
+          h("button", { className: "checkout-button", type: "button", onClick: () => addToCart(selectedRestaurant) }, item ? `Add another · ${item.quantity} in cart` : "Add to cart · +")
+        )
+      )
+    );
+  }
+
+  return h(
+    React.Fragment,
+    null,
+    header(),
+    h(
+      "main",
+      { className: "main-content" },
+      page === "home" && homePage(),
+      page === "search" && searchPage(),
+      page === "cart" && cartPage(),
+      page === "account" && accountPage()
+    ),
+    h(
+      "footer",
+      { className: "site-footer" },
+      h("span", { className: "footer-brand" }, "swiggi"),
+      h("span", null, "Made for good food and good company."),
+      h("span", null, "© 2026 Swiggi")
+    ),
+    h(
+      "nav",
+      { className: "mobile-nav", "aria-label": "Main navigation" },
+      navigation.map((item) =>
+        h(
+          "button",
+          {
+            className: `mobile-nav-item${page === item.id ? " active" : ""}`,
+            type: "button",
+            key: item.id,
+            onClick: () => goTo(item.id),
+          },
+          h("span", { className: "mobile-nav-icon", "aria-hidden": "true" }, item.icon),
+          h("span", null, item.label),
+          item.id === "cart" && cartCount > 0 && h("span", { className: "cart-badge" }, cartCount)
+        )
+      )
+    ),
+    restaurantDialog()
+  );
 }
 
-function cartPage() {
-  content.innerHTML = `
-    ${topbar("Cart")}
-    <div class="empty-cart">
-      <img src="assets/images/delivery-boy.png" alt="Empty cart">
-      <h2>Good food is waiting</h2>
-      <p>Your cart is empty. Add something delicious to get started.</p>
-      <button class="primary-button" type="button" onclick="navigate('home')">Browse restaurants</button>
-    </div>`;
-}
-
-function accountPage() {
-  content.innerHTML = `
-    ${topbar("Account")}
-    <header class="account-header">
-      <div>
-        <h2>Vinoth</h2>
-        <small>+91 98765 43210</small>
-      </div>
-      <button class="primary-button" type="button">Edit</button>
-    </header>
-    <ul class="account-menu">
-      <li>My Account<small>Addresses, payments and favourites</small></li>
-      <li>Swiggy Money<small>Balance and transactions</small></li>
-      <li>Help<small>FAQ and support</small></li>
-      <li>Past Orders</li>
-    </ul>`;
-}
-
-function showRestaurant(name) {
-  content.innerHTML = `
-    ${topbar(name)}
-    <section class="section">
-      <h2 class="section-title">${name}</h2>
-      <p>★ 4.4 · 25-30 mins</p>
-      <p>Recommended</p>
-      ${restaurantCards(restaurants.filter((restaurant) => restaurant.name !== name).slice(0, 3))}
-      <button class="primary-button" type="button" onclick="navigate('home')">Back</button>
-    </section>`;
-}
-
-function navigate(page) {
-  document.querySelectorAll(".nav-item").forEach((item) => {
-    item.classList.toggle("active", item.dataset.page === page);
-  });
-
-  const pages = { home: homePage, search: searchPage, cart: cartPage, account: accountPage };
-  pages[page]();
-  content.scrollTop = 0;
-  window.scrollTo(0, 0);
-}
-
-document.querySelectorAll(".nav-item").forEach((item) => {
-  item.addEventListener("click", () => navigate(item.dataset.page));
-});
-
-homePage();
+ReactDOM.createRoot(document.getElementById("root")).render(h(App));
