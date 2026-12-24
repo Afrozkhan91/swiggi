@@ -15,6 +15,10 @@ python app.py
 
 Open <http://127.0.0.1:5000>. React 18 is loaded from unpkg, so the browser needs an internet connection the first time it loads the page. Press `Ctrl+C` in the terminal to stop the server.
 
+## Deploy to Vercel
+
+Import this repository into Vercel and leave **Root Directory** set to the repository root. The root `vercel.json` publishes the `python_app/` folder as the static site, while `api/restaurants.py` serves the `/api/restaurants` Python Function. Vercel does not run the local `python_app/app.py` HTTP server.
+
 ## Features
 
 - Responsive restaurant home page with food categories and offers
